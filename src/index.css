@@ -79,7 +79,7 @@
 
 @keyframes transferDash {
   0% {
-    stroke-dashoffset: 32;
+    stroke-dashoffset: 24;
   }
   100% {
     stroke-dashoffset: 0;
@@ -96,7 +96,7 @@
 }
 
 .animate-transfer-dash {
-  animation: transferDash 1.1s linear infinite;
+  animation: transferDash 1s linear infinite;
 }
 
 .animate-subtle-pulse {

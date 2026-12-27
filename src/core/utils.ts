@@ -190,7 +190,7 @@ export function createDropzoneError(code: DropzoneErrorCode, overrideMessage?: s
   const catalog: Record<DropzoneErrorCode, { title: string; message: string; recovery: string }> = {
     [DropzoneErrorCode.QR_PERMISSION_DENIED]: {
       title: 'Camera permission denied',
-      message: 'DROPZONE needs camera access to scan QR pairing codes.',
+      message: 'Dropzzone needs camera access to scan QR pairing codes.',
       recovery: 'Allow camera access in your browser site settings, or enter the 6-digit pairing code manually.',
     },
     [DropzoneErrorCode.CAMERA_UNAVAILABLE]: {
@@ -226,7 +226,7 @@ export function createDropzoneError(code: DropzoneErrorCode, overrideMessage?: s
     [DropzoneErrorCode.SENDER_DISCONNECTED]: {
       title: 'Sender disconnected',
       message: 'The sending device closed or lost connection before the transfer finished.',
-      recovery: 'Ask the sender to keep DROPZONE open and share the files again.',
+      recovery: 'Ask the sender to keep Dropzzone open and share the files again.',
     },
     [DropzoneErrorCode.WEBRTC_FAILED]: {
       title: 'Direct connection failed',
@@ -241,7 +241,7 @@ export function createDropzoneError(code: DropzoneErrorCode, overrideMessage?: s
     [DropzoneErrorCode.UNSUPPORTED_BROWSER]: {
       title: 'Browser feature unavailable',
       message: 'This browser does not support required WebRTC DataChannel APIs.',
-      recovery: 'Open DROPZONE in a modern version of Chrome, Edge, Firefox, or Safari.',
+      recovery: 'Open Dropzzone in a modern version of Chrome, Edge, Firefox, or Safari.',
     },
     [DropzoneErrorCode.FILE_ACCESS_DENIED]: {
       title: 'File access denied',

@@ -108,7 +108,7 @@ export function ActiveTransferView({
                 y2="10"
                 stroke="currentColor"
                 strokeWidth="2.5"
-                strokeDasharray="8 6"
+                strokeDasharray="6 6"
                 className={isActive ? 'animate-transfer-dash' : ''}
                 opacity={snapshot.isPaused ? 0.35 : 1}
               />

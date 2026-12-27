@@ -33,8 +33,8 @@ export function TopNav({ activeView, onNavigate, disableNavigation = false }: To
             disableNavigation ? 'opacity-80 cursor-default' : 'cursor-pointer'
           }`}
         >
-          <span className="font-display text-lg font-bold tracking-[0.06em] text-[var(--ink)]">
-            DROPZONE
+          <span className="font-display text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">
+            Dropzzone
           </span>
         </button>
 

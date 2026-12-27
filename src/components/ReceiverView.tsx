@@ -97,7 +97,7 @@ export function ReceiverView({
             setCameraError({
               code: DropzoneErrorCode.INVALID_CODE,
               title: 'Unrecognized QR code',
-              message: 'This QR code does not contain a valid DROPZONE pairing link.',
+              message: 'This QR code does not contain a valid Dropzzone pairing link.',
               recovery: 'Point the camera at the QR code shown on the sender device, or enter the 6-digit code manually.',
             });
           }
@@ -307,7 +307,7 @@ export function ReceiverView({
 
             <p className="text-xs text-[var(--ink-muted)] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>Files are checked with SHA-256 and never executed by DROPZONE.</span>
+              <span>Files are checked with SHA-256 and never executed by Dropzzone.</span>
             </p>
           </div>
         </div>

@@ -375,7 +375,7 @@ export function SettingsView({
           Privacy, data &amp; about
         </h2>
         <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
-          DROPZONE transfers files directly between peers over DTLS-encrypted WebRTC DataChannels.
+          Dropzzone transfers files directly between peers over DTLS-encrypted WebRTC DataChannels.
           Signaling documents in Firestore carry pairing and connection handshake metadata only and
           are cleaned up after transfers end. WebRTC transport encryption does not eliminate every
           possible signaling-layer threat—verify device names and file details before accepting.
@@ -420,7 +420,7 @@ export function SettingsView({
         </div>
 
         <p className="text-xs text-[var(--ink-muted)] pt-2">
-          DROPZONE · Cross-platform peer-to-peer WebRTC file sharing.
+          Dropzzone · Cross-platform peer-to-peer WebRTC file sharing.
         </p>
       </section>
     </div>

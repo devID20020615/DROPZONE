@@ -21,7 +21,7 @@ export function HowItWorksView({ onNavigate }: HowItWorksViewProps) {
           How direct transfer works
         </h1>
         <p className="text-base text-[var(--ink-secondary)] max-w-2xl leading-relaxed">
-          DROPZONE separates temporary device pairing from actual file movement so your files go
+          Dropzzone separates temporary device pairing from actual file movement so your files go
           straight from one browser to the other.
         </p>
       </div>

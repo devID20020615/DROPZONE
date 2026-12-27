@@ -171,7 +171,7 @@ export function HomeView({ onSend, onReceive, onNavigate }: HomeViewProps) {
                           y2="12"
                           stroke="currentColor"
                           strokeWidth="2.5"
-                          strokeDasharray="7 7"
+                          strokeDasharray="6 6"
                           className="animate-transfer-dash"
                         />
                         <circle cx="8" cy="12" r="3.5" fill="currentColor" />

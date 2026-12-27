@@ -16,7 +16,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error): void {
-    console.error('DROPZONE ErrorBoundary:', error);
+    console.error('Dropzzone ErrorBoundary:', error);
   }
 
   render() {
@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               onClick={() => window.location.reload()}
               className="min-h-[42px] px-5 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium cursor-pointer"
             >
-              Reload DROPZONE
+              Reload Dropzzone
             </button>
           </div>
         </div>

@@ -10,8 +10,8 @@ export function Footer({ onNavigate, disableNavigation = false }: FooterProps) {
     <footer className="mt-auto border-t border-[var(--border)] bg-[var(--bg)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
-          <span className="font-display text-sm font-bold tracking-[0.06em] text-[var(--ink)]">
-            DROPZONE
+          <span className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--ink)]">
+            Dropzzone
           </span>
           <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">
             ·
