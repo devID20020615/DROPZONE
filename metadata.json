@@ -1,0 +1,6 @@
+{
+  "name": "DROPZONE",
+  "description": "Private, high-speed peer-to-peer file sharing directly between devices using WebRTC DataChannels with zero cloud file storage.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

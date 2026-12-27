@@ -1,0 +1,370 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Validation Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSessionId(id) {
+      return id is string && id.size() == 40 && id.matches('^[a-f0-9]{40}$');
+    }
+
+    function isValidPeerId(id) {
+      return id is string && id.size() == 24 && id.matches('^[a-f0-9]{24}$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[0-9]{6}$');
+    }
+
+    function isValidCandidateId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHash(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidDevice(d) {
+      return d is map
+        && d.keys().hasAll(['name', 'category', 'browser', 'platform', 'tempId'])
+        && d.keys().hasOnly(['name', 'category', 'browser', 'platform', 'tempId'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 48
+        && d.category is string && d.category in ['desktop', 'laptop', 'tablet', 'mobile']
+        && d.browser is string && d.browser.size() >= 1 && d.browser.size() <= 32
+        && d.platform is string && d.platform.size() >= 1 && d.platform.size() <= 32
+        && d.tempId is string && d.tempId.size() >= 4 && d.tempId.size() <= 32 && d.tempId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidManifestItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'name', 'size', 'mimeType', 'extension', 'category'])
+        && item.keys().hasOnly(['id', 'name', 'size', 'mimeType', 'extension', 'category'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 64
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 160
+        && item.size is number && item.size >= 0
+        && item.mimeType is string && item.mimeType.size() <= 120
+        && item.extension is string && item.extension.size() <= 20
+        && item.category is string && item.category in ['image', 'video', 'audio', 'document', 'pdf', 'archive', 'design', 'code', 'other'];
+    }
+
+    function isValidManifest(list) {
+      return list is list
+        && list.size() >= 1
+        && list.size() <= 25
+        && isValidManifestItem(list[0]);
+    }
+
+    function isValidStatus(s) {
+      return s is string && s in [
+        'waiting',
+        'paired',
+        'sender_approved',
+        'receiver_accepted',
+        'ready',
+        'transferring',
+        'completed',
+        'declined',
+        'cancelled',
+        'expired'
+      ];
+    }
+
+    function isTerminalStatus(s) {
+      return s in ['completed', 'declined', 'cancelled', 'expired'];
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+          'code',
+          'status',
+          'senderTokenHash',
+          'senderDevice',
+          'manifest',
+          'totalFiles',
+          'totalBytes',
+          'createdAt',
+          'updatedAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'code',
+          'status',
+          'senderTokenHash',
+          'receiverTokenHash',
+          'senderDevice',
+          'receiverDevice',
+          'manifest',
+          'totalFiles',
+          'totalBytes',
+          'allowMulti',
+          'maxPeers',
+          'roomLocked',
+          'offer',
+          'answer',
+          'createdAt',
+          'updatedAt',
+          'expiresAt'
+        ])
+        && isValidCode(data.code)
+        && isValidStatus(data.status)
+        && isValidHash(data.senderTokenHash)
+        && (!('receiverTokenHash' in data) || isValidHash(data.receiverTokenHash))
+        && isValidDevice(data.senderDevice)
+        && (!('receiverDevice' in data) || isValidDevice(data.receiverDevice))
+        && isValidManifest(data.manifest)
+        && data.totalFiles is number && data.totalFiles >= 1 && data.totalFiles <= 10000
+        && data.totalBytes is number && data.totalBytes >= 0
+        && (!('allowMulti' in data) || data.allowMulti is bool)
+        && (!('maxPeers' in data) || (data.maxPeers is number && data.maxPeers >= 1 && data.maxPeers <= 6))
+        && (!('roomLocked' in data) || data.roomLocked is bool)
+        && (!('offer' in data) || (data.offer is string && data.offer.size() <= 32000))
+        && (!('answer' in data) || (data.answer is string && data.answer.size() <= 32000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.expiresAt is timestamp;
+    }
+
+    function isValidPeer(data) {
+      return data.keys().hasAll(['status', 'receiverTokenHash', 'receiverDevice', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['status', 'receiverTokenHash', 'receiverDevice', 'offer', 'answer', 'createdAt', 'updatedAt'])
+        && isValidStatus(data.status)
+        && isValidHash(data.receiverTokenHash)
+        && isValidDevice(data.receiverDevice)
+        && (!('offer' in data) || (data.offer is string && data.offer.size() <= 32000))
+        && (!('answer' in data) || (data.answer is string && data.answer.size() <= 32000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPairingCode(data) {
+      return data.keys().hasAll(['sessionId', 'senderTokenHash', 'attempts', 'used', 'createdAt', 'expiresAt'])
+        && data.keys().hasOnly(['sessionId', 'senderTokenHash', 'allowMulti', 'attempts', 'used', 'createdAt', 'expiresAt'])
+        && isValidSessionId(data.sessionId)
+        && isValidHash(data.senderTokenHash)
+        && (!('allowMulti' in data) || data.allowMulti is bool)
+        && data.attempts is number && data.attempts >= 0 && data.attempts <= 5
+        && data.used is bool
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp;
+    }
+
+    function isValidCandidate(data) {
+      return data.keys().hasAll(['candidate', 'sdpMid', 'sdpMLineIndex', 'createdAt'])
+        && data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex', 'createdAt'])
+        && data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 2048
+        && data.sdpMid is string && data.sdpMid.size() <= 32
+        && data.sdpMLineIndex is number && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32
+        && data.createdAt is timestamp;
+    }
+
+    function isActiveSessionDoc(sessionId) {
+      let sessionPath = /databases/$(database)/documents/sessions/$(sessionId);
+      return exists(sessionPath)
+        && get(sessionPath).data.expiresAt > request.time
+        && !isTerminalStatus(get(sessionPath).data.status);
+    }
+
+    function isUnlockedSessionDoc(sessionId) {
+      let sessionPath = /databases/$(database)/documents/sessions/$(sessionId);
+      return exists(sessionPath)
+        && get(sessionPath).data.expiresAt > request.time
+        && !isTerminalStatus(get(sessionPath).data.status)
+        && (!('roomLocked' in get(sessionPath).data) || get(sessionPath).data.roomLocked == false);
+    }
+
+    // ---- Ephemeral Signaling Sessions ----
+    // No `allow list` — prevents enumerating or scraping active pairing sessions.
+    match /sessions/{sessionId} {
+      allow get: if isValidSessionId(sessionId);
+      allow list: if false;
+
+      allow create: if isValidSessionId(sessionId)
+        && isValidSession(incoming())
+        && incoming().status == 'waiting'
+        && !('receiverTokenHash' in incoming())
+        && !('receiverDevice' in incoming())
+        && !('offer' in incoming())
+        && !('answer' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().expiresAt > request.time
+        && incoming().expiresAt <= request.time + duration.value(15, 'm');
+
+      allow update: if isValidSessionId(sessionId)
+        && isValidSession(incoming())
+        && !isTerminalStatus(existing().status)
+        && existing().expiresAt > request.time
+        && incoming().updatedAt == request.time
+        && incoming().code == existing().code
+        && incoming().senderTokenHash == existing().senderTokenHash
+        && incoming().senderDevice == existing().senderDevice
+        && incoming().manifest == existing().manifest
+        && incoming().totalFiles == existing().totalFiles
+        && incoming().totalBytes == existing().totalBytes
+        && incoming().createdAt == existing().createdAt
+        && incoming().expiresAt == existing().expiresAt
+        && (
+          // Action 1: Lock/unlock room or toggle multi-device acceptance
+          incoming().diff(existing()).affectedKeys().hasOnly(['roomLocked', 'allowMulti', 'maxPeers', 'updatedAt'])
+          // Action 2: Session status progression (e.g. cancelled / expired / completed / transferring)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status in ['waiting', 'paired', 'sender_approved', 'receiver_accepted', 'ready', 'transferring', 'completed', 'declined', 'cancelled', 'expired'])
+          // Action 3: Legacy single-peer receiver join
+          || (existing().status == 'waiting'
+            && incoming().status == 'paired'
+            && !('receiverTokenHash' in existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'receiverTokenHash', 'receiverDevice', 'updatedAt']))
+          // Action 4: Legacy offer / answer
+          || (existing().status in ['ready', 'transferring']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['offer', 'updatedAt']))
+          || (existing().status in ['ready', 'transferring']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['answer', 'updatedAt']))
+        );
+
+      allow delete: if isValidSessionId(sessionId);
+
+      // ---- Multi-Device Receiver Peer Slots ----
+      match /peers/{peerId} {
+        allow get: if isValidSessionId(sessionId) && isValidPeerId(peerId);
+        allow list: if isValidSessionId(sessionId) && isActiveSessionDoc(sessionId);
+
+        allow create: if isValidSessionId(sessionId)
+          && isValidPeerId(peerId)
+          && isValidPeer(incoming())
+          && incoming().status in ['paired', 'receiver_accepted']
+          && !('offer' in incoming())
+          && !('answer' in incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isUnlockedSessionDoc(sessionId);
+
+        allow update: if isValidSessionId(sessionId)
+          && isValidPeerId(peerId)
+          && isValidPeer(incoming())
+          && !isTerminalStatus(existing().status)
+          && incoming().updatedAt == request.time
+          && incoming().receiverTokenHash == existing().receiverTokenHash
+          && incoming().receiverDevice == existing().receiverDevice
+          && incoming().createdAt == existing().createdAt
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && (
+                (existing().status == 'paired' && incoming().status in ['sender_approved', 'receiver_accepted', 'declined', 'cancelled'])
+                || (existing().status == 'sender_approved' && incoming().status in ['ready', 'declined', 'cancelled'])
+                || (existing().status == 'receiver_accepted' && incoming().status in ['ready', 'declined', 'cancelled'])
+                || (existing().status == 'ready' && incoming().status in ['transferring', 'cancelled', 'expired'])
+                || (existing().status == 'transferring' && incoming().status in ['completed', 'cancelled', 'expired'])
+                || incoming().status in ['cancelled', 'expired', 'declined']
+              ))
+            || (existing().status in ['ready', 'transferring']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['offer', 'updatedAt']))
+            || (existing().status in ['ready', 'transferring']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['answer', 'updatedAt']))
+          );
+
+        allow delete: if isValidSessionId(sessionId) && isValidPeerId(peerId);
+
+        match /senderCandidates/{candidateId} {
+          allow get: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isValidCandidateId(candidateId);
+          allow list: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isActiveSessionDoc(sessionId);
+          allow create: if isValidSessionId(sessionId)
+            && isValidPeerId(peerId)
+            && isValidCandidateId(candidateId)
+            && isValidCandidate(incoming())
+            && incoming().createdAt == request.time
+            && isActiveSessionDoc(sessionId);
+          allow update: if false;
+          allow delete: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isValidCandidateId(candidateId);
+        }
+
+        match /receiverCandidates/{candidateId} {
+          allow get: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isValidCandidateId(candidateId);
+          allow list: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isActiveSessionDoc(sessionId);
+          allow create: if isValidSessionId(sessionId)
+            && isValidPeerId(peerId)
+            && isValidCandidateId(candidateId)
+            && isValidCandidate(incoming())
+            && incoming().createdAt == request.time
+            && isActiveSessionDoc(sessionId);
+          allow update: if false;
+          allow delete: if isValidSessionId(sessionId) && isValidPeerId(peerId) && isValidCandidateId(candidateId);
+        }
+      }
+
+      // Legacy single-peer ICE candidate subcollections
+      match /senderCandidates/{candidateId} {
+        allow get: if isValidSessionId(sessionId) && isValidCandidateId(candidateId);
+        allow list: if isValidSessionId(sessionId) && isActiveSessionDoc(sessionId);
+        allow create: if isValidSessionId(sessionId)
+          && isValidCandidateId(candidateId)
+          && isValidCandidate(incoming())
+          && incoming().createdAt == request.time
+          && isActiveSessionDoc(sessionId);
+        allow update: if false;
+        allow delete: if isValidSessionId(sessionId) && isValidCandidateId(candidateId);
+      }
+
+      match /receiverCandidates/{candidateId} {
+        allow get: if isValidSessionId(sessionId) && isValidCandidateId(candidateId);
+        allow list: if isValidSessionId(sessionId) && isActiveSessionDoc(sessionId);
+        allow create: if isValidSessionId(sessionId)
+          && isValidCandidateId(candidateId)
+          && isValidCandidate(incoming())
+          && incoming().createdAt == request.time
+          && isActiveSessionDoc(sessionId);
+        allow update: if false;
+        allow delete: if isValidSessionId(sessionId) && isValidCandidateId(candidateId);
+      }
+    }
+
+    // ---- Short-Lived 6-Digit Pairing Code Pointers ----
+    // No `allow list` — prevents brute-force listing of active pairing codes.
+    match /pairingCodes/{code} {
+      allow get: if isValidCode(code);
+      allow list: if false;
+
+      allow create: if isValidCode(code)
+        && isValidPairingCode(incoming())
+        && incoming().attempts == 0
+        && incoming().used == false
+        && incoming().createdAt == request.time
+        && incoming().expiresAt > request.time
+        && incoming().expiresAt <= request.time + duration.value(15, 'm');
+
+      allow update: if isValidCode(code)
+        && isValidPairingCode(incoming())
+        && existing().expiresAt > request.time
+        && incoming().sessionId == existing().sessionId
+        && incoming().senderTokenHash == existing().senderTokenHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().expiresAt == existing().expiresAt
+        && (
+          (existing().used == false
+            && incoming().used == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['used']))
+          || (existing().attempts < 5
+            && incoming().attempts == existing().attempts + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['attempts']))
+        );
+
+      allow delete: if isValidCode(code)
+        && (
+          existing().expiresAt <= request.time
+          || existing().used == true
+          || !exists(/databases/$(database)/documents/sessions/$(existing().sessionId))
+        );
+    }
+  }
+}

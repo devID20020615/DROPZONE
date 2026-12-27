@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "DeviceInfo": {
+      "title": "DeviceInfo",
+      "description": "Minimal temporary identity of a pairing peer device (no fingerprinting).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "category": { "type": "string", "enum": ["desktop", "laptop", "tablet", "mobile"] },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "tempId": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["name", "category", "browser", "platform", "tempId"]
+    },
+    "FileManifestItem": {
+      "title": "FileManifestItem",
+      "description": "Sanitized file metadata displayed before receiver consent. Never contains file bytes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 160 },
+        "size": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "extension": { "type": "string", "maxLength": 20 },
+        "category": {
+          "type": "string",
+          "enum": ["image", "video", "audio", "document", "pdf", "archive", "design", "code", "other"]
+        }
+      },
+      "required": ["id", "name", "size", "mimeType", "extension", "category"]
+    },
+    "PairingSession": {
+      "title": "PairingSession",
+      "description": "Ephemeral WebRTC signaling session holding SDP offer/answer and pairing metadata only.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9]{6}$", "maxLength": 6 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "waiting",
+            "paired",
+            "sender_approved",
+            "receiver_accepted",
+            "ready",
+            "transferring",
+            "completed",
+            "declined",
+            "cancelled",
+            "expired"
+          ]
+        },
+        "senderTokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+        "receiverTokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+        "senderDevice": { "$ref": "DeviceInfo" },
+        "receiverDevice": { "$ref": "DeviceInfo" },
+        "manifest": { "type": "array", "description": "Bounded summary list up to 25 files." },
+        "totalFiles": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "allowMulti": { "type": "boolean" },
+        "maxPeers": { "type": "number" },
+        "roomLocked": { "type": "boolean" },
+        "offer": { "type": "string", "maxLength": 32000 },
+        "answer": { "type": "string", "maxLength": 32000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "status",
+        "senderTokenHash",
+        "senderDevice",
+        "manifest",
+        "totalFiles",
+        "totalBytes",
+        "createdAt",
+        "updatedAt",
+        "expiresAt"
+      ]
+    },
+    "PeerSession": {
+      "title": "PeerSession",
+      "description": "Per-receiver signaling slot inside a multi-device or single-device DROPZONE room.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "paired",
+            "sender_approved",
+            "receiver_accepted",
+            "ready",
+            "transferring",
+            "completed",
+            "declined",
+            "cancelled",
+            "expired"
+          ]
+        },
+        "receiverTokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+        "receiverDevice": { "$ref": "DeviceInfo" },
+        "offer": { "type": "string", "maxLength": 32000 },
+        "answer": { "type": "string", "maxLength": 32000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status", "receiverTokenHash", "receiverDevice", "createdAt", "updatedAt"]
+    },
+    "PairingCode": {
+      "title": "PairingCode",
+      "description": "Short-lived expiring 6-digit lookup record mapping to a PairingSession ID.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "pattern": "^[a-f0-9]{40}$", "maxLength": 40 },
+        "senderTokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+        "allowMulti": { "type": "boolean" },
+        "attempts": { "type": "number" },
+        "used": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "senderTokenHash", "attempts", "used", "createdAt", "expiresAt"]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "Individual WebRTC ICE candidate exchanged during handshake.",
+      "type": "object",
+      "properties": {
+        "candidate": { "type": "string", "maxLength": 2048 },
+        "sdpMid": { "type": "string", "maxLength": 32 },
+        "sdpMLineIndex": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["candidate", "sdpMid", "sdpMLineIndex", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": "PairingSession",
+      "description": "Temporary peer-to-peer WebRTC signaling session metadata (no file bytes)."
+    },
+    "/sessions/{sessionId}/peers/{peerId}": {
+      "schema": "PeerSession",
+      "description": "Individual receiver peer slot allowing 1-to-many simultaneous transfers."
+    },
+    "/sessions/{sessionId}/peers/{peerId}/senderCandidates/{candidateId}": {
+      "schema": "IceCandidate",
+      "description": "Trickled ICE candidates published by the sender for a specific peer."
+    },
+    "/sessions/{sessionId}/peers/{peerId}/receiverCandidates/{candidateId}": {
+      "schema": "IceCandidate",
+      "description": "Trickled ICE candidates published by a specific receiver."
+    },
+    "/sessions/{sessionId}/senderCandidates/{candidateId}": {
+      "schema": "IceCandidate",
+      "description": "Legacy single-peer sender ICE candidates."
+    },
+    "/sessions/{sessionId}/receiverCandidates/{candidateId}": {
+      "schema": "IceCandidate",
+      "description": "Legacy single-peer receiver ICE candidates."
+    },
+    "/pairingCodes/{code}": {
+      "schema": "PairingCode",
+      "description": "Short-lived 6-digit pairing code pointer with attempt cap and single/multi-use mode."
+    }
+  }
+}
